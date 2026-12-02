@@ -14,6 +14,7 @@ Sovereign, minimal-ops go-to-market operating system for **NexValens** (Phase 1:
 
 ## Repository Navigation
 
+* **[Step-by-Step User Guide](./USER_GUIDE.md)** *(Start here for Day-1 setup and weekly ops)*
 * [Design Document](./docs/designs/nexvalens-phase1-gtm-os.md) & [Design Index](./docs/designs/SITEMAP.md)
 * [Infrastructure & Ops Runbook](./infra/README.md)
 * [CRM Schema & Governance](./crm/README.md)

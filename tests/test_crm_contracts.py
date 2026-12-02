@@ -1,13 +1,20 @@
+import json
+from pathlib import Path
+
+import httpx
 import pytest
 
-from crm.scripts.apply_schema import diff_fields
+from crm.scripts.apply_schema import apply_schema, diff_fields
+from crm.scripts.apply_schema import main as apply_schema_main
 from crm.scripts.import_accounts import (
     compute_frozen_eur,
+    import_csv,
     merge_preserving_human_fields,
     normalize_domain,
     normalize_email,
     validate_row,
 )
+from crm.scripts.import_accounts import main as import_accounts_main
 
 
 def test_diff_fields_idempotent_and_blocks_destructive():
@@ -64,3 +71,82 @@ def test_validate_row_requires_provenance():
                 "source_provenance": "",
             }
         )
+
+
+def test_apply_schema_dry_run_apply_and_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    schema_file = tmp_path / "schema.json"
+    schema_file.write_text(
+        json.dumps({"objects": {"Company": [{"name": "phase_cohort"}]}}),
+        encoding="utf-8",
+    )
+
+    calls: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.url.path == "/rest/metadata/objects":
+            return httpx.Response(
+                200,
+                json={"data": [{"nameSingular": "Company", "fields": []}]},
+            )
+        if request.url.path == "/rest/companies" and request.method == "GET":
+            return httpx.Response(200, json={"data": []})
+        return httpx.Response(201, json={"data": {"id": "1"}})
+
+    transport = httpx.MockTransport(handler)
+    orig_client = httpx.Client
+
+    def mock_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_client(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "Client", mock_client)
+
+    assert apply_schema(schema_file, "https://crm.internal", "tok", dry_run=True) == 0
+    assert apply_schema(schema_file, "https://crm.internal", "tok", dry_run=False) == 0
+    assert ("POST", "/rest/metadata/fields") in calls
+    assert ("POST", "/rest/companies") in calls
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["apply_schema.py", "--config", str(schema_file), "--dry-run"],
+    )
+    assert apply_schema_main() == 0
+
+
+def test_import_csv_dry_run_apply_and_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    csv_file = tmp_path / "accounts.csv"
+    csv_file.write_text(
+        "domain,company_name,phase_cohort,workweek_profile,email,data_regime,lawful_basis,source_provenance\n"
+        "acme.com,Acme,Phase1_TR_MidMarket,MON_FRI,cto@acme.com,KVKK,legitimate_interest,https://acme.com/about\n",
+        encoding="utf-8",
+    )
+
+    posts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        posts.append(request.url.path)
+        return httpx.Response(201, json={"data": {"id": "1"}})
+
+    transport = httpx.MockTransport(handler)
+    orig_client = httpx.Client
+
+    def mock_client(*args, **kwargs):
+        kwargs["transport"] = transport
+        return orig_client(*args, **kwargs)
+
+    monkeypatch.setattr(httpx, "Client", mock_client)
+
+    assert import_csv(csv_file, "https://crm.internal", "tok", dry_run=True) == 0
+    assert import_csv(csv_file, "https://crm.internal", "tok", dry_run=False) == 0
+    assert posts == ["/rest/companies", "/rest/people"]
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["import_accounts.py", "--file", str(csv_file), "--dry-run"],
+    )
+    assert import_accounts_main() == 0
