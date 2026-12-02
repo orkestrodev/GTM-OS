@@ -30,3 +30,8 @@ docker compose -f infra/docker-compose.yml --profile automation up -d
 docker compose -f infra/docker-compose.yml stop n8n
 ```
 TwentyCRM remains usable over WireGuard and Cal.com continues confirming bookings by email. Restore previous workflow JSON from Git via `n8n import:workflow --input=<file>` during the Friday ops block.
+
+## Subdirectories & Boundaries
+- `postgres`: [./postgres/README.md](./postgres/README.md) - PostgreSQL 16 `NOSUPERUSER` role and database initialization.
+- `scripts`: [./scripts/README.md](./scripts/README.md) - Nightly encrypted backups, monthly restore drills, 15-min host watchdog, and n8n Git-sync export.
+

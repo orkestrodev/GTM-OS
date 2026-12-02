@@ -6,3 +6,7 @@ Route local Claude Code requests through the local NexValens ASGard proxy config
 
 ## 2. Friday 60-Minute Public Company-Signal Batch
 Run `workbench/scripts/public_signal_collector.py` strictly against public company URLs (never LinkedIn profiles or personal emails). Curate decision-maker contacts manually and verify emails via `workbench/scripts/verify_emails_batch.py` (`<2%` bounce gate).
+
+## Subdirectories & Boundaries
+- `scripts`: [./scripts/README.md](./scripts/README.md) - Local CLIs for public signal collection, email bounce-gate verification, Promptfoo blind-spot diffs, and sandbox token generation.
+
