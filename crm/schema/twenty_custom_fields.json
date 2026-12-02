@@ -1,0 +1,48 @@
+{
+  "version": "1.0.0",
+  "objects": {
+    "Company": [
+      {"name": "company_type", "type": "SELECT", "options": ["prospect", "partner"]},
+      {"name": "phase_cohort", "type": "SELECT", "options": ["Phase1_TR_MidMarket", "Phase1_Displaced_SaaS", "Phase1_TR_Bank_Seed", "Phase2_GCC", "Phase3_EU"]},
+      {"name": "sim_token", "type": "TEXT", "unique": true},
+      {"name": "last_seen_at", "type": "DATE_TIME"},
+      {"name": "penetration_stage", "type": "SELECT", "options": ["0_Unworked", "1_Researched", "2_Outreach_Active", "3_Single_Thread", "4_Multi_Thread_Demo", "5_Tier1_Won"]},
+      {"name": "first_touch_source", "type": "SELECT", "write_once": true, "options": ["CoFounder_Intro", "Direct_Cold", "Config_Diff", "Organic_Sim", "Referral"]},
+      {"name": "jurisdiction_country", "type": "TEXT"},
+      {"name": "workweek_profile", "type": "SELECT", "options": ["MON_FRI", "SUN_THU"]},
+      {"name": "target_frameworks", "type": "MULTI_SELECT", "options": ["KVKK", "BDDK", "ISO_42001", "EU_AI_ACT_ANNEX_III", "GDPR", "SAMA_CSF", "NCA_ECC"]},
+      {"name": "cto_touched", "type": "BOOLEAN"},
+      {"name": "ciso_touched", "type": "BOOLEAN"},
+      {"name": "dpo_touched", "type": "BOOLEAN"},
+      {"name": "partner_archetype", "type": "TEXT"},
+      {"name": "partner_owner", "type": "TEXT"}
+    ],
+    "Person": [
+      {"name": "buying_role", "type": "SELECT", "options": ["CTO_HEAD_AI", "CISO_SEC", "DPO_COMPLIANCE", "PROCUREMENT_LEGAL", "EXEC_SPONSOR", "REFERRAL_CONTACT", "OTHER"]},
+      {"name": "email_status", "type": "SELECT", "options": ["Unverified", "Verified", "Bounced", "Opted_Out"]},
+      {"name": "data_regime", "type": "SELECT", "required": true, "options": ["KVKK", "KSA_PDPL", "UAE_PDPL", "EU_GDPR", "EU_DE_UWG", "OTHER"]},
+      {"name": "lawful_basis", "type": "SELECT", "required": true, "options": ["warm_intro", "inbound_simulator", "legitimate_interest", "explicit_opt_in", "referral"]},
+      {"name": "contact_consent_status", "type": "SELECT", "required": true, "options": ["active", "unsubscribed", "do_not_contact", "erasure_requested"]},
+      {"name": "source_provenance", "type": "TEXT", "required": true},
+      {"name": "notice_sent_at", "type": "DATE_TIME"},
+      {"name": "captured_at", "type": "DATE_TIME"}
+    ],
+    "Opportunity": [
+      {"name": "offer_tier", "type": "SELECT", "required": true, "options": ["tier_1_diagnostic", "tier_2_asgard", "tier_2_5_advisory", "tier_3_retainer"]},
+      {"name": "parent_opportunity_id", "type": "TEXT"},
+      {"name": "contract_amount", "type": "NUMBER"},
+      {"name": "contract_currency", "type": "SELECT", "options": ["EUR", "TRY", "USD", "SAR", "AED"]},
+      {"name": "reporting_amount_eur", "type": "NUMBER"},
+      {"name": "fx_rate_snapshot", "type": "NUMBER"},
+      {"name": "fx_rate_date", "type": "DATE"},
+      {"name": "personas_engaged_count", "type": "NUMBER"},
+      {"name": "tier1_delivered_at", "type": "DATE_TIME"},
+      {"name": "tier2_credit_expires_at", "type": "DATE_TIME"},
+      {"name": "tier2_credit_amount_eur", "type": "NUMBER"},
+      {"name": "partner_company_id", "type": "TEXT"},
+      {"name": "deal_lock_stage", "type": "SELECT", "options": ["provisional_21d", "confirmed_90d", "expired"]},
+      {"name": "deal_lock_expires_at", "type": "DATE_TIME"},
+      {"name": "partner_margin_pct", "type": "NUMBER"}
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NexValens Simulator Webhook v1 Contract",
+  "type": "object",
+  "required": ["event_id", "session_id", "scenarios_run", "attack_runs_count"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {"type": "string", "minLength": 16, "maxLength": 128},
+    "session_id": {"type": "string", "minLength": 8, "maxLength": 128},
+    "sim_token": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "scenarios_run": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["sql_mcp_block", "llm_rag_redteam", "audit_log_inspect"]},
+      "minItems": 1
+    },
+    "attack_runs_count": {"type": "integer", "minimum": 1},
+    "framework_selected": {"type": "string", "enum": ["KVKK", "BDDK", "ISO_42001", "EU_AI_ACT_ANNEX_III", "SAMA_CSF", "NCA_ECC"]},
+    "canary": {"type": "boolean", "default": false},
+    "work_email": {"type": "string", "format": "email"},
+    "honeypot": {"type": "string", "maxLength": 0}
+  }
+}

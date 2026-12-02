@@ -1,0 +1,41 @@
+{
+  "name": "wf-00-error-dlq",
+  "active": true,
+  "nodes": [
+    {
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {}
+    },
+    {
+      "id": "insert-dlq",
+      "name": "Insert Dead Letter Event",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [480, 300],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO dead_letter_events (workflow_name, node_name, http_status, error_message, raw_payload) VALUES ($1, $2, $3, $4, $5::jsonb);"
+      }
+    },
+    {
+      "id": "telegram-alert",
+      "name": "Telegram Ops Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [720, 300],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=🚨 {{ $json.workflow.name }} | {{ $json.execution.lastNodeExecuted }} | {{ $json.execution.error.httpCode || 'ERR' }} | {{ $json.execution.url }}"
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {"main": [[{"node": "Insert Dead Letter Event", "type": "main", "index": 0}]]},
+    "Insert Dead Letter Event": {"main": [[{"node": "Telegram Ops Alert", "type": "main", "index": 0}]]}
+  },
+  "settings": {}
+}

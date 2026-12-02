@@ -1,0 +1,22 @@
+# Secrets & Environment
+.env
+*.env.*
+!infra/.env.example
+
+# Encrypted Backups, DB Dumps & Local Data
+*.age
+*.dump
+*.sqlite
+*.db
+local_data/
+*.asgard.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.venv/
+venv/

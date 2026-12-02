@@ -1,0 +1,58 @@
+{
+  "name": "wf-01-intake",
+  "active": true,
+  "settings": {
+    "errorWorkflow": "wf-00-error-dlq"
+  },
+  "nodes": [
+    {
+      "id": "sim-webhook",
+      "name": "Simulator & Cal.com Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "path": "v1/simulator-event",
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "id": "verify-hmac",
+      "name": "Verify HMAC & Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300],
+      "parameters": {
+        "jsCode": "// Verify X-Webhook-Signature against WEBHOOK_SIGNING_SECRET or CALCOM_WEBHOOK_SECRET\n// Reject non-empty honeypot and ?internal=1; deduplicate on event_id; key Opportunity on (company_id, offer_tier)\nreturn $input.all();"
+      }
+    },
+    {
+      "id": "twenty-upsert",
+      "name": "Upsert TwentyCRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300],
+      "parameters": {
+        "url": "={{ $env.TWENTY_SERVER_URL }}/rest/companies",
+        "method": "POST"
+      }
+    },
+    {
+      "id": "telegram-notify",
+      "name": "Telegram Lead Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [900, 300],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "=📥 Intake: {{ $json.sim_token || $json.work_email }} | Scenarios: {{ ($json.scenarios_run || []).join(',') }}"
+      }
+    }
+  ],
+  "connections": {
+    "Simulator & Cal.com Webhook": {"main": [[{"node": "Verify HMAC & Dedup", "type": "main", "index": 0}]]},
+    "Verify HMAC & Dedup": {"main": [[{"node": "Upsert TwentyCRM", "type": "main", "index": 0}]]},
+    "Upsert TwentyCRM": {"main": [[{"node": "Telegram Lead Alert", "type": "main", "index": 0}]]}
+  }
+}

@@ -1,0 +1,36 @@
+# Stock Caddy v2 configuration (rate limiting enforced at nexvalens.com edge)
+
+nexvalens.com {
+	handle /api/sim-event {
+		request_body {
+			max_size 64KB
+		}
+		rewrite * /webhook/v1/simulator-event
+		reverse_proxy n8n:5678
+	}
+}
+
+book.nexvalens.com {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	reverse_proxy calcom:3000
+}
+
+crm.internal {
+	@wg remote_ip 10.0.0.0/8 100.64.0.0/10 127.0.0.1/32
+	handle @wg {
+		reverse_proxy twenty-server:3000
+	}
+	respond 403
+}
+
+n8n.internal {
+	@wg remote_ip 10.0.0.0/8 100.64.0.0/10 127.0.0.1/32
+	handle @wg {
+		reverse_proxy n8n:5678
+	}
+	respond 403
+}

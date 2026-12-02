@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vertical Sandbox Config Schema",
+  "type": "object",
+  "required": ["sim_token", "preset_id", "company_slug", "expires_at", "synthetic_schema"],
+  "properties": {
+    "sim_token": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "preset_id": {"type": "string", "enum": ["tr_banking_sql_mcp", "saas_multitenant_rag", "fintech_health_agent", "promptfoo_llmguard_diff"]},
+    "company_slug": {"type": "string", "minLength": 2},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "synthetic_schema": {"type": "object"}
+  }
+}

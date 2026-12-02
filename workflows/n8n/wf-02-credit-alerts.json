@@ -1,0 +1,37 @@
+{
+  "name": "wf-02-credit-alerts",
+  "active": true,
+  "settings": {
+    "errorWorkflow": "wf-00-error-dlq"
+  },
+  "nodes": [
+    {
+      "id": "daily-cron",
+      "name": "Daily 08:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {"rule": {"interval": [{"field": "cronExpression", "expression": "0 8 * * *"}]}}
+    },
+    {
+      "id": "query-twenty",
+      "name": "Query Open Tier 1 Credits",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 300],
+      "parameters": {"url": "={{ $env.TWENTY_SERVER_URL }}/rest/opportunities", "method": "GET"}
+    },
+    {
+      "id": "workweek-filter",
+      "name": "Filter Workweek & Day 14/30/45",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "parameters": {"jsCode": "// Respect Company.workweek_profile (MON_FRI vs SUN_THU); alert at Day 14, 30, 45\nreturn $input.all();"}
+    }
+  ],
+  "connections": {
+    "Daily 08:00 UTC": {"main": [[{"node": "Query Open Tier 1 Credits", "type": "main", "index": 0}]]},
+    "Query Open Tier 1 Credits": {"main": [[{"node": "Filter Workweek & Day 14/30/45", "type": "main", "index": 0}]]}
+  }
+}

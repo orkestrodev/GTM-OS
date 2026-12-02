@@ -1,0 +1,174 @@
+services:
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - gtm_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    mem_limit: 4g
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TWENTY_DB_PASSWORD: ${TWENTY_DB_PASSWORD}
+      CALCOM_DB_PASSWORD: ${CALCOM_DB_PASSWORD}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - gtm_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7.2.5-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    networks:
+      - gtm_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  twenty-server:
+    image: twentycrm/twenty:v0.32.4
+    restart: unless-stopped
+    mem_limit: 2560m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${WG_BIND_IP:-127.0.0.1}:3000:3000"
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      PG_DATABASE_URL: "postgres://twenty_user:${TWENTY_DB_PASSWORD}@postgres:5432/twenty_db"
+      REDIS_URL: "redis://redis:6379"
+      APP_SECRET: ${TWENTY_APP_SECRET}
+      SERVER_URL: ${TWENTY_SERVER_URL}
+    networks:
+      - gtm_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  twenty-worker:
+    image: twentycrm/twenty:v0.32.4
+    command: ["yarn", "worker:prod"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=1280"
+      PG_DATABASE_URL: "postgres://twenty_user:${TWENTY_DB_PASSWORD}@postgres:5432/twenty_db"
+      REDIS_URL: "redis://redis:6379"
+      APP_SECRET: ${TWENTY_APP_SECRET}
+    networks:
+      - gtm_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  calcom:
+    image: calcom/cal.com:v4.5.8
+    restart: unless-stopped
+    mem_limit: 2560m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      DATABASE_URL: "postgres://calcom_user:${CALCOM_DB_PASSWORD}@postgres:5432/calcom_db"
+      NEXTAUTH_SECRET: ${CALCOM_NEXTAUTH_SECRET}
+      CALENDSO_ENCRYPTION_KEY: ${CALCOM_ENCRYPTION_KEY}
+      NEXT_PUBLIC_WEBAPP_URL: "https://book.nexvalens.com"
+      EMAIL_SERVER_HOST: ${SMTP_RELAY_HOST}
+      EMAIL_SERVER_PORT: ${SMTP_RELAY_PORT}
+      EMAIL_SERVER_USER: ${SMTP_RELAY_USER}
+      EMAIL_SERVER_PASSWORD: ${SMTP_RELAY_PASS}
+      EMAIL_FROM: ${SMTP_FROM_EMAIL}
+    networks:
+      - gtm_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  n8n:
+    image: n8nio/n8n:1.64.3
+    profiles: ["automation"]
+    restart: unless-stopped
+    mem_limit: 2048m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${WG_BIND_IP:-127.0.0.1}:5678:5678"
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=1536"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n_db
+      DB_POSTGRESDB_USER: n8n_user
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: ${EXECUTIONS_DATA_SAVE_ON_SUCCESS:-none}
+      EXECUTIONS_DATA_PRUNE: ${EXECUTIONS_DATA_PRUNE:-true}
+      EXECUTIONS_DATA_MAX_AGE: ${EXECUTIONS_DATA_MAX_AGE:-168}
+    networks:
+      - gtm_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  gtm_internal:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pg_data:

@@ -1,0 +1,21 @@
+name: Daily Synthetic Canary
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post signed synthetic canary event
+        env:
+          WEBHOOK_SIGNING_SECRET: ${{ secrets.WEBHOOK_SIGNING_SECRET }}
+        run: |
+          PAYLOAD='{"event_id":"canary-'$(date -u +%Y%m%d%H%M%S)'","session_id":"canary-session","scenarios_run":["sql_mcp_block"],"attack_runs_count":1,"canary":true}'
+          SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SIGNING_SECRET" | awk '{print $2}')
+          curl -fsS -X POST "https://nexvalens.com/api/sim-event" \
+            -H "Content-Type: application/json" \
+            -H "X-Webhook-Signature: sha256=${SIG}" \
+            -d "$PAYLOAD"

@@ -1,0 +1,18 @@
+version: "1.0"
+mode: fail_closed
+streaming_sse: true
+redact_entities:
+  - email
+  - phone
+  - person_name
+  - tckn
+  - iban
+  - api_key
+  - bearer_token
+blocked_paths:
+  - "local_data/raw_pii/**"
+  - "infra/.env"
+audit_log:
+  enabled: true
+  path: "./local_data/claude_code_asgard.asgard.log"
+  tamper_evident: true
